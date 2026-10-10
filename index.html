@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snowline — Mammoth-area snow quality (experimental)</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="mode-snow">
+<div id="banner">⚠ EXPERIMENTAL snow-quality model, not a forecast. Not affiliated with Mammoth Mountain or Alterra. For avalanche conditions always check <a href="https://www.esavalanche.org" target="_blank" rel="noopener">ESAC</a>.</div>
+
+<header id="bar">
+  <div id="modes" role="tablist">
+    <button data-mode="snow" class="on">❄ Snow quality</button>
+  </div>
+  <div id="when">
+    <button id="prevDay" title="Previous day">‹</button>
+    <input id="date" type="date">
+    <button id="nextDay" title="Next day">›</button>
+    <input id="hour" type="range" min="0" max="23" step="1" value="10">
+    <span id="hourLabel"></span>
+    <button id="play" title="Play through the day">▶</button>
+  </div>
+  <button id="customizeBtn">⚙ Customize</button>
+</header>
+
+<div id="main">
+  <div id="map"></div>
+
+  <!-- always-visible, simple cards on the map -->
+  <div id="conditions" class="card"></div>
+  <div id="esacCard" class="card avy-only"></div>
+  <div id="legend" class="card"></div>
+
+  <!-- advanced options, hidden until "Customize" -->
+  <aside id="drawer" hidden>
+    <div class="drawer-head"><b id="drawerTitle">Customize</b>
+      <button id="resetBtn" title="Back to the default view">Reset to default</button>
+      <button id="closeDrawer" title="Close">✕</button></div>
+
+    <section class="snow-only">
+      <h3>Snow quality layers</h3>
+      <label><input type="checkbox" data-opt="quality"> Zones colored by snow quality</label>
+      <label><input type="checkbox" data-opt="runs"> Runs colored by snow quality</label>
+      <label><input type="checkbox" data-opt="detail"> Detailed snow types (powder, chalk, buff, crust, corn…)</label>
+      <label><input type="checkbox" data-opt="windTexture"> Wind texture: scoured vs deposited (30 m)</label>
+      <label><input type="checkbox" data-opt="runLabels"> Run names</label>
+      <label><input type="checkbox" data-opt="depthAlpha"> Show snow depth as transparency</label>
+      <label>Zone opacity <input type="range" data-opt="qualityOpacity" min="0.1" max="0.8" step="0.05"></label>
+      <h3>Zone timeline (selected day, 06–18 PT)</h3>
+      <canvas id="zoneGrid" width="330" height="300"></canvas>
+    </section>
+
+    <section>
+      <h3>Weather layers (HRRR, 3 km)</h3>
+      <label><input type="checkbox" data-opt="wind"> Wind arrows (ridge level)</label>
+      <label><input type="checkbox" data-opt="newSnow"> New snow, last 24 h</label>
+      <label><input type="checkbox" data-opt="newSnowNext"> New snow, next 24 h</label>
+    </section>
+
+    <section>
+      <h3>Map</h3>
+      <label><input type="radio" name="base" value="winter" data-opt="base"> Winter imagery (Sentinel-2, 11 Mar 2026)</label>
+      <label><input type="radio" name="base" value="summer" data-opt="base"> Summer imagery (USGS)</label>
+      <label><input type="checkbox" data-opt="hillshade"> Hillshade</label>
+      <label><input type="checkbox" data-opt="lifts"> Lifts</label>
+      <label><input type="checkbox" data-opt="terrain"> 3D terrain</label>
+    </section>
+
+    <section>
+      <h3>Season</h3>
+      <select id="season"></select>
+      <canvas id="strip" height="56"></canvas>
+      <div class="note">bars: new snow · top band: ESAC danger · green line: share of zones softening at 1 pm · ▲ event. Click to jump.</div>
+    </section>
+
+    <section class="note">Snow quality: zone forecast (aspect × elevation) from one HRRR column above the ski area; each run inherits its dominant zone.
+      Replay of the 2025–26 season from archived HRRR forecasts; not a live forecast.
+      Imagery: Copernicus Sentinel-2, USGS. Map data © OpenStreetMap contributors (ODbL). Terrain: USGS 3DEP lidar.</section>
+  </aside>
+</div>
+<script src="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script>window.SNOWLINE_PUBLIC = true;</script>
+<script src="explorer.js"></script>
+</body>
+</html>
