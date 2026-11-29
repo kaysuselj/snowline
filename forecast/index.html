@@ -92,7 +92,7 @@
   </section>
 
   <section class="card">
-    <h2>Snow surface by aspect <span class="switch" id="viewSw"><button data-v="simple" class="on">Simple</button><button data-v="detail">Detailed</button></span></h2>
+    <h2>Snow surface by aspect</h2>
     <div class="tabs" id="bands"></div>
     <table class="grid" id="grid"></table>
     <div class="tap" id="tap"><span class="sub">Tap a square for details. Striped squares mean low confidence.</span></div>
@@ -134,25 +134,25 @@ const LOOK = {
 // Detailed skier terms (shades of their main type), with what each skis like. All low confidence until validated.
 const DETAIL = {
   no_snow: ['No skiable snow', '#f0f2f5', 'Not enough snow to ski.'],
-  cold_powder: ['Cold powder', '#1a49c9', 'Light, dry new snow. The best skiing.'],
-  heavy_powder: ['Heavy powder', '#5a86e3', 'Dense, moist new snow ("Sierra cement"). Deep and supportive but heavy to turn.'],
-  dust_on_crust: ['Dust on crust', '#b3c7f2', 'A thin layer of new snow over a hard surface. Soft on top, scratchy underneath.'],
-  wind_touched: ['Wind-touched powder', '#a9b4f5', 'New snow lightly firmed by wind. Still mostly soft.'],
-  packed_powder: ['Packed powder / chalk', '#a9c6ee', 'Older dry snow, smooth and soft-firm. Predictable, good skiing.'],
-  hardpack: ['Firm / hardpack', '#6f95c8', 'Old, firm dry snow. Fast; needs sharp edges.'],
-  wind_buff: ['Wind buff', '#dcc3ea', 'Snow smoothed by wind, soft-firm and even. Often skis very well.'],
-  wind_board: ['Wind board', '#c09ad6', 'Wind-packed and firm, but it holds an edge.'],
-  wind_crust: ['Wind crust', '#a06cc0', 'A wind-hardened skin that can break under you. Tricky.'],
-  wind_slab: ['Wind slab / pillows', '#7d3c98', 'Stiff, hollow-sounding drifts. Variable skiing. Off-piste, wind slabs can avalanche: check ESAC.'],
-  sastrugi: ['Sastrugi', '#5b2c6f', 'Wind-carved ridges and ruts, rough and firm. Chattery.'],
-  stripped: ['Scoured', '#2e1538', 'Wind has blown the snow away down to the old, hard surface.'],
-  breakable_crust: ['Breakable crust', '#a6b1b3', 'A thin crust over softer snow that breaks unpredictably. The hardest snow to ski.'],
-  frozen_granular: ['Frozen granular', '#5d6d7e', 'Refrozen old snow, hard and grainy. On sunny aspects, wait for it to soften.'],
-  rain_crust: ['Rain crust / ice', '#2c3e50', 'Rain or meltwater refrozen into an icy surface.'],
-  sun_softened_powder: ['Sun-softened powder', '#82e0aa', 'Powder getting its first sun: still good, turning moist and a bit sticky.'],
-  corn: ['Corn', '#1e8449', 'Refrozen snow thawed by the sun into smooth, carvable granules. Great while the window lasts.'],
-  glop: ['Glop', '#eb9b62', 'New snow warmed by sun or mild air: sticky and slow.'],
-  slush: ['Slush', '#a04000', 'Saturated, wet snow ("mashed potatoes"). Heavy and slow.'],
+  cold_powder: ['Cold powder', '#1d4ed8', 'Light, dry new snow. The best skiing.'],
+  heavy_powder: ['Heavy powder', '#60a5fa', 'Dense, moist new snow ("Sierra cement"). Deep and supportive but heavy to turn.'],
+  dust_on_crust: ['Dust on crust', '#e0f2fe', 'A thin layer of new snow over a hard surface. Soft on top, scratchy underneath.'],
+  wind_touched: ['Wind-touched powder', '#67e8f9', 'New snow lightly firmed by wind. Still mostly soft.'],
+  packed_powder: ['Packed powder / chalk', '#0d9488', 'Older dry snow, smooth and soft-firm. Predictable, good skiing.'],
+  hardpack: ['Firm / hardpack', '#164e63', 'Old, firm dry snow. Fast; needs sharp edges.'],
+  wind_buff: ['Wind buff', '#f0abfc', 'Snow smoothed by wind, soft-firm and even. Often skis very well.'],
+  wind_board: ['Wind board', '#9333ea', 'Wind-packed and firm, but it holds an edge.'],
+  wind_crust: ['Wind crust', '#be185d', 'A wind-hardened skin that can break under you. Tricky.'],
+  wind_slab: ['Wind slab / pillows', '#dc2626', 'Stiff, hollow-sounding drifts. Variable skiing. Off-piste, wind slabs can avalanche: check ESAC.'],
+  sastrugi: ['Sastrugi', '#a16207', 'Wind-carved ridges and ruts, rough and firm. Chattery.'],
+  stripped: ['Scoured', '#111827', 'Wind has blown the snow away down to the old, hard surface.'],
+  breakable_crust: ['Breakable crust', '#facc15', 'A thin crust over softer snow that breaks unpredictably. The hardest snow to ski.'],
+  frozen_granular: ['Frozen granular', '#78716c', 'Refrozen old snow, hard and grainy. On sunny aspects, wait for it to soften.'],
+  rain_crust: ['Rain crust / ice', '#94a3b8', 'Rain or meltwater refrozen into an icy surface.'],
+  sun_softened_powder: ['Sun-softened powder', '#a3e635', 'Powder getting its first sun: still good, turning moist and a bit sticky.'],
+  corn: ['Corn', '#15803d', 'Refrozen snow thawed by the sun into smooth, carvable granules. Great while the window lasts.'],
+  glop: ['Glop', '#fb923c', 'New snow warmed by sun or mild air: sticky and slow.'],
+  slush: ['Slush', '#78350f', 'Saturated, wet snow ("mashed potatoes"). Heavy and slow.'],
 };
 const SIMPLE_DESC = {
   no_snow: 'Not enough snow to ski.', new_soft: 'Recent snow that is still soft.', settled: 'Older dry snow, not changed by wind or sun.',
@@ -161,7 +161,7 @@ const SIMPLE_DESC = {
 };
 const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const BANDS = { high: 'Above ~9,800 ft', mid: '8,900–9,800 ft', low: 'Below 8,900 ft' };
-const S = { data: null, day: 0, band: 'high', hour: null, playing: null, view: localStorage.getItem('snowline.view') || 'simple' };
+const S = { data: null, day: 0, band: 'high', hour: null, playing: null, view: 'detail' };
 const $ = (id) => document.getElementById(id);
 const fmtDay = (iso, o) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', o);
 const hh = (h) => h === 12 ? '12 pm' : h > 12 ? `${h - 12} pm` : `${h} am`;
@@ -193,9 +193,6 @@ async function init() {
   $('play').onclick = togglePlay;
   $('bands').innerHTML = Object.entries(BANDS).map(([k, v]) => `<button data-b="${k}" class="${k === S.band ? 'on' : ''}">${v}</button>`).join('');
   $('bands').onclick = (e) => { const b = e.target.dataset.b; if (!b) return; S.band = b; [...$('bands').children].forEach(x => x.classList.toggle('on', x.dataset.b === b)); renderGrid(); };
-  [...$('viewSw').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
-  $('viewSw').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; S.view = v; localStorage.setItem('snowline.view', v);
-    [...$('viewSw').children].forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); renderHour(); renderLegend(); };
   renderDays(); renderDay(); initMap();
 }
 
@@ -306,8 +303,7 @@ function renderLegend() {
   for (const z of Object.keys(d.zones)) for (let k = 0; k < n; k++) { const c = cell(d, z, k); if (!seen.has(c[3])) seen.set(c[3], c); }
   const order = (key) => +key.slice(1);
   $('legend').innerHTML = [...seen.values()].filter(c => c[3] !== 's0' && c[3] !== 'd0').sort((a, b) => order(a[3]) - order(b[3]))
-    .map(c => `<div><i style="background:${c[1]}"></i><span><b>${c[0]}.</b> ${c[2]}</span></div>`).join('')
-    + (S.view === 'simple' ? '<div class="sub" style="display:block">Switch to <b>Detailed</b> above for finer types: cold vs heavy powder, chalk, crusts, corn…</div>' : '');
+    .map(c => `<div><i style="background:${c[1]}"></i><span><b>${c[0]}.</b> ${c[2]}</span></div>`).join('');
 }
 
 function togglePlay() {
@@ -334,7 +330,7 @@ function initMap() {
     S.map.addSource('zones', { type: 'geojson', data: 'zones.geojson' });
     S.map.addSource('runs', { type: 'geojson', data: 'runs.geojson' });
     S.map.addSource('lifts', { type: 'geojson', data: 'lifts.geojson' });
-    S.map.addLayer({ id: 'quality', type: 'fill', source: 'zones', paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 0.55 } });
+    S.map.addLayer({ id: 'quality', type: 'fill', source: 'zones', paint: { 'fill-color': 'rgba(0,0,0,0)', 'fill-opacity': 0.72 } });
     S.map.addLayer({ id: 'runs', type: 'line', source: 'runs', paint: { 'line-color': '#fff', 'line-width': 1.2, 'line-opacity': 0.8 } });
     S.map.addLayer({ id: 'lifts', type: 'line', source: 'lifts', paint: { 'line-color': '#111', 'line-width': 1.4, 'line-dasharray': [2, 1] } });
     S.map.on('click', 'quality', (e) => {
