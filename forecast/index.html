@@ -50,6 +50,18 @@
   table.grid td { height: 26px; border-radius: 4px; }
   table.grid td.now { outline: 2px solid var(--ink); outline-offset: -1px; }
   table.grid td.lowc { background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.35) 0 3px, transparent 3px 7px); }
+  .newsnow { width: 100%; border-collapse: collapse; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .newsnow th { font-size: 12px; color: var(--sub); font-weight: 500; text-align: right; padding: 2px 0 4px; }
+  .newsnow th:first-child, .newsnow td:first-child { text-align: left; }
+  .newsnow td { text-align: right; padding: 5px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .newsnow td b { font-size: 17px; }
+  .switch { display: inline-flex; border: 1.5px solid var(--line); border-radius: 9px; overflow: hidden; float: right; margin-top: -3px; }
+  .switch button { border: 0; background: #fff; font: inherit; font-size: 12.5px; padding: 4px 10px; color: var(--sub); }
+  .switch button.on { background: var(--accent); color: #fff; font-weight: 600; }
+  .types { display: grid; gap: 9px; }
+  .types div { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start; font-size: 13.5px; }
+  .types i { width: 14px; height: 14px; border-radius: 3px; margin-top: 2px; }
+  .types b { font-weight: 650; }
   .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
   .legend span i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .sub { color: var(--sub); font-size: 12.5px; }
@@ -73,7 +85,14 @@
   <section class="card" id="daycard"></section>
 
   <section class="card">
-    <h2>Snow surface by aspect</h2>
+    <h2>New snow <span class="sub" id="nsAt"></span></h2>
+    <table class="newsnow" id="newsnow"></table>
+    <p class="sub" style="margin:8px 0 0">How much has fallen, measured as it falls. Snow on the ground settles to less than this,
+      and wind piles more onto sheltered slopes and strips it from ridges. Model estimate, measured at the ski area.</p>
+  </section>
+
+  <section class="card">
+    <h2>Snow surface by aspect <span class="switch" id="viewSw"><button data-v="simple" class="on">Simple</button><button data-v="detail">Detailed</button></span></h2>
     <div class="tabs" id="bands"></div>
     <table class="grid" id="grid"></table>
     <div class="tap" id="tap"><span class="sub">Tap a square for details. Striped squares mean low confidence.</span></div>
@@ -89,8 +108,8 @@
   </section>
 
   <section class="card">
-    <h2>Legend</h2>
-    <div class="legend" id="legend"></div>
+    <h2>Snow types <span class="sub">(on this day)</span></h2>
+    <div class="types" id="legend"></div>
     <p class="sub" style="margin:10px 0 0">The model works by zone: aspect × elevation band. It doesn't show individual runs. Days 1–2 use NOAA HRRR (3 km).
       Days 3–7 use NOAA GFS (25 km), so trust them less. The model hasn't been validated yet.</p>
   </section>
@@ -112,15 +131,51 @@ const LOOK = {
   wind_crust: ['Wind crust (breakable)', '#a06cc0'], wind_slab: ['Wind slab / pillows', '#7d3c98'],
   sastrugi: ['Sastrugi (rough)', '#5b2c6f'], stripped: ['Scoured to old surface', '#2e1538'],
 };
+// Detailed skier terms (shades of their main type), with what each skis like. All low confidence until validated.
+const DETAIL = {
+  no_snow: ['No skiable snow', '#f0f2f5', 'Not enough snow to ski.'],
+  cold_powder: ['Cold powder', '#1a49c9', 'Light, dry new snow. The best skiing.'],
+  heavy_powder: ['Heavy powder', '#5a86e3', 'Dense, moist new snow ("Sierra cement"). Deep and supportive but heavy to turn.'],
+  dust_on_crust: ['Dust on crust', '#b3c7f2', 'A thin layer of new snow over a hard surface. Soft on top, scratchy underneath.'],
+  wind_touched: ['Wind-touched powder', '#a9b4f5', 'New snow lightly firmed by wind. Still mostly soft.'],
+  packed_powder: ['Packed powder / chalk', '#a9c6ee', 'Older dry snow, smooth and soft-firm. Predictable, good skiing.'],
+  hardpack: ['Firm / hardpack', '#6f95c8', 'Old, firm dry snow. Fast; needs sharp edges.'],
+  wind_buff: ['Wind buff', '#dcc3ea', 'Snow smoothed by wind, soft-firm and even. Often skis very well.'],
+  wind_board: ['Wind board', '#c09ad6', 'Wind-packed and firm, but it holds an edge.'],
+  wind_crust: ['Wind crust', '#a06cc0', 'A wind-hardened skin that can break under you. Tricky.'],
+  wind_slab: ['Wind slab / pillows', '#7d3c98', 'Stiff, hollow-sounding drifts. Variable skiing. Off-piste, wind slabs can avalanche: check ESAC.'],
+  sastrugi: ['Sastrugi', '#5b2c6f', 'Wind-carved ridges and ruts, rough and firm. Chattery.'],
+  stripped: ['Scoured', '#2e1538', 'Wind has blown the snow away down to the old, hard surface.'],
+  breakable_crust: ['Breakable crust', '#a6b1b3', 'A thin crust over softer snow that breaks unpredictably. The hardest snow to ski.'],
+  frozen_granular: ['Frozen granular', '#5d6d7e', 'Refrozen old snow, hard and grainy. On sunny aspects, wait for it to soften.'],
+  rain_crust: ['Rain crust / ice', '#2c3e50', 'Rain or meltwater refrozen into an icy surface.'],
+  sun_softened_powder: ['Sun-softened powder', '#82e0aa', 'Powder getting its first sun: still good, turning moist and a bit sticky.'],
+  corn: ['Corn', '#1e8449', 'Refrozen snow thawed by the sun into smooth, carvable granules. Great while the window lasts.'],
+  glop: ['Glop', '#eb9b62', 'New snow warmed by sun or mild air: sticky and slow.'],
+  slush: ['Slush', '#a04000', 'Saturated, wet snow ("mashed potatoes"). Heavy and slow.'],
+};
+const SIMPLE_DESC = {
+  no_snow: 'Not enough snow to ski.', new_soft: 'Recent snow that is still soft.', settled: 'Older dry snow, not changed by wind or sun.',
+  wind_affected: 'Snow changed by wind.', frozen: 'Refrozen or crusted surface. Firm until it softens.',
+  softening_corn: 'Surface softening in the sun (corn).', wet_heavy: 'Wet, heavy snow.',
+};
 const ASPECTS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const BANDS = { high: 'Above ~9,800 ft', mid: '8,900–9,800 ft', low: 'Below 8,900 ft' };
-const S = { data: null, day: 0, band: 'high', hour: null, playing: null };
+const S = { data: null, day: 0, band: 'high', hour: null, playing: null, view: localStorage.getItem('snowline.view') || 'simple' };
 const $ = (id) => document.getElementById(id);
 const fmtDay = (iso, o) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', o);
 const hh = (h) => h === 12 ? '12 pm' : h > 12 ? `${h - 12} pm` : `${h} am`;
 const compass = (d) => d == null ? '' : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(d / 45) % 8];
 const cls = (k) => S.data.classes[k];
 const look = (k) => LOOK[cls(k)] || [cls(k), '#ccc'];
+const dlook = (k) => DETAIL[S.data.detail_states[k]] || [S.data.detail_states[k], '#ccc', ''];
+// what a zone-hour looks like in the current view: [name, color, description, key]
+const cell = (d, z, k) => {
+  if (S.view === 'detail') { const x = dlook(d.detail[z][k]); return [x[0], x[1], x[2], 'd' + d.detail[z][k]]; }
+  const c = d.zones[z][k], key = cls(c), x = look(c);
+  return [x[0], x[1], SIMPLE_DESC[key] || (DETAIL[key] || [])[2] || '', 's' + c];
+};
+const inch = (v) => v >= 0.5 ? `${Math.round(v)}″` : v > 0 ? '<1″' : '0″';
 const zoneId = (band, aspect) => Object.entries(S.data.zones).find(([, z]) => z.band === band && z.aspect === aspect)?.[0];
 const flatId = (band) => Object.entries(S.data.zones).find(([, z]) => z.band === band && !ASPECTS.includes(z.aspect))?.[0];
 
@@ -138,6 +193,9 @@ async function init() {
   $('play').onclick = togglePlay;
   $('bands').innerHTML = Object.entries(BANDS).map(([k, v]) => `<button data-b="${k}" class="${k === S.band ? 'on' : ''}">${v}</button>`).join('');
   $('bands').onclick = (e) => { const b = e.target.dataset.b; if (!b) return; S.band = b; [...$('bands').children].forEach(x => x.classList.toggle('on', x.dataset.b === b)); renderGrid(); };
+  [...$('viewSw').children].forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+  $('viewSw').onclick = (e) => { const v = e.target.dataset.v; if (!v) return; S.view = v; localStorage.setItem('snowline.view', v);
+    [...$('viewSw').children].forEach(b => b.classList.toggle('on', b.dataset.v === v)); renderGrid(); renderHour(); renderLegend(); };
   renderDays(); renderDay(); initMap();
 }
 
@@ -155,7 +213,7 @@ function renderDay() {
   const name = fmtDay(d.date, { weekday: 'long', month: 'short', day: 'numeric' });
   $('daycard').innerHTML = `<h2>${name} <span class="sub">${d.src === 'hrrr' ? '· HRRR' : d.src === 'gfs' ? '· GFS, lower confidence' : '· HRRR → GFS'}</span></h2>
     <div class="stats">
-      <div class="stat"><div class="k">New snow (upper mtn)</div><div class="v">${d.snow_in >= 0.5 ? `${Math.round(d.snow_in)}″` : d.snow_in > 0 ? '<1″' : 'None'}</div></div>
+      <div class="stat"><div class="k">Snowfall this day (upper mtn)</div><div class="v">${d.snow_in >= 0.5 ? `${Math.round(d.snow_in)}″` : d.snow_in > 0 ? '<1″' : 'None'}</div></div>
       <div class="stat"><div class="k">Ridge wind, max</div><div class="v">${d.wind_max_mph} <small>mph ${compass(d.wind_dir)}${d.gust_max_mph ? ` · gusts ${d.gust_max_mph}` : ''}</small></div></div>
       <div class="stat"><div class="k">Temp at ~10,500 ft</div><div class="v">${d.temp_lo_f}° <small>to</small> ${d.temp_hi_f}°<small>F</small></div></div>
       <div class="stat"><div class="k">Snow depth, mid-mtn (model)</div><div class="v">${d.depth_mid_in != null ? `${d.depth_mid_in}″` : '—'}</div></div>
@@ -178,8 +236,13 @@ function summary(d) {
       soft.push(`${band === 'high' ? 'Upper' : 'Mid'} mountain: ${list(ws.map(([a]) => a))} soften about ${hh(from)}–${hh(to)}`);
     }
   }
-  const pow = group(z => ['new_soft'].includes(at(z, 10)), 'high');
-  if (pow.length) out.push(`<b>Soft new snow</b> up high at 10 am on ${list(pow)}.`);
+  const n24 = d.new24.high[0], n72 = d.new72.high[0];
+  if (n24 >= 1) out.push(`<b>${inch(n24)} new</b> up high in the 24 h before 7 am (${inch(n72)} in 72 h).`);
+  else if (n72 >= 2) out.push(`<b>${inch(n72)} new</b> up high in the last 3 days.`);
+  for (const [band, label] of [['high', 'up high'], ['mid', 'mid-mountain']]) {
+    const pow = group(z => at(z, 10) === 'new_soft', band);
+    if (pow.length) { out.push(`<b>Soft new snow</b> ${label} at 10 am on ${list(pow)}.`); break; }
+  }
   const wind = group(z => { const c = at(z, 10); return c && (c === 'wind_affected' || c.startsWith('wind_') || c === 'sastrugi' || c === 'stripped') && c !== 'wind_touched' && c !== 'wind_buff'; }, 'high');
   if (wind.length) out.push(`<b>Wind-affected</b> snow up high on ${list(wind)}.`);
   soft.forEach(s => out.push(`<b>Corn window.</b> ${s}.`));
@@ -196,36 +259,55 @@ function renderGrid() {
   let html = '<tr><th class="asp"></th>' + Array.from({ length: h1 - h0 }, (_, k) => `<th>${(h0 + k) % 12 || 12}</th>`).join('') + '</tr>';
   for (const a of ASPECTS) {
     const z = zoneId(S.band, a);
-    html += `<tr><th class="asp">${a}</th>` + (z ? d.zones[z].map((c, k) => `<td data-z="${z}" data-k="${k}" class="${h0 + k === S.hour ? 'now' : ''} ${d.conf[z][k] === 0 ? 'lowc' : ''}" style="background-color:${look(c)[1]}"></td>`).join('') : `<td colspan="${h1 - h0}" class="sub">no terrain</td>`) + '</tr>';
+    html += `<tr><th class="asp">${a}</th>` + (z ? d.zones[z].map((c, k) => `<td data-z="${z}" data-k="${k}" class="${h0 + k === S.hour ? 'now' : ''} ${d.conf[z][k] === 0 ? 'lowc' : ''}" style="background-color:${cell(d, z, k)[1]}"></td>`).join('') : `<td colspan="${h1 - h0}" class="sub">no terrain</td>`) + '</tr>';
   }
   $('grid').innerHTML = html;
   $('grid').onclick = (e) => {
     const td = e.target.closest('td[data-z]'); if (!td) return;
     const z = td.dataset.z, k = +td.dataset.k, zm = S.data.zones[z], hr = d.hourly;
     S.hour = h0 + k; $('hour').value = S.hour; renderHour();
-    const w = d.windows[z];
-    $('tap').innerHTML = `<b>${zm.aspect}, ${BANDS[zm.band].toLowerCase()} at ${hh(S.hour)}:</b> ${look(d.zones[z][k])[0]}
-      <span class="sub">(${['low', 'medium', 'high'][d.conf[z][k]]} confidence)</span><br>
-      <span class="sub">Ridge wind ${hr.wind_mph[k]} mph ${compass(hr.wind_dir[k])} · ${hr.temp_f[k]}°F up high${w && w.soft_from != null ? ` · softens ~${hh(w.soft_from)}–${hh(w.soft_to)}` : ''}</span>`;
+    showTap(z, k);
   };
+}
+
+function showTap(z, k) {
+  const d = S.data.days[S.day], zm = S.data.zones[z], hr = d.hourly, w = d.windows[z];
+  const main = look(d.zones[z][k]), det = dlook(d.detail[z][k]);
+  $('tap').innerHTML = `<b>${zm.aspect}, ${BANDS[zm.band].toLowerCase()} at ${hh(S.hour)}</b><br>
+    <span style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${det[1]};vertical-align:-1px"></span>
+    <b>${det[0]}</b> <span class="sub">(${(LOOK[cls(d.zones[z][k])] && !cls(d.zones[z][k]).startsWith('wind_') && !['sastrugi', 'stripped'].includes(cls(d.zones[z][k])) ? main[0] : 'Wind-affected').toLowerCase()} · ${['low', 'medium', 'high'][d.conf[z][k]]} confidence)</span><br>
+    ${det[2]}<br>
+    <span class="sub">Snow depth here ~${d.hs[z][k]}″ (model) · new snow 72 h ${inch(d.new72[zm.band][k])}
+      · ridge wind ${hr.wind_mph[k]} mph ${compass(hr.wind_dir[k])} · ${hr.temp_f[k]}°F up high${w && w.soft_from != null ? ` · softens ~${hh(w.soft_from)}–${hh(w.soft_to)}` : ''}</span>`;
+}
+
+function renderNewSnow() {
+  const d = S.data.days[S.day], k = S.hour - S.data.hours[0];
+  $('nsAt').textContent = `as of ${hh(S.hour)}`;
+  $('newsnow').innerHTML = '<tr><th></th><th>last 24 h</th><th>last 72 h</th></tr>' +
+    ['high', 'mid', 'low'].map(b => `<tr><td>${BANDS[b]}</td><td>${inch(d.new24[b][k])}</td><td><b>${inch(d.new72[b][k])}</b></td></tr>`).join('');
 }
 
 function renderHour() {
   $('hourLabel').textContent = hh(S.hour);
+  renderNewSnow();
   const [h0] = S.data.hours;
   document.querySelectorAll('#grid td[data-k]').forEach(td => td.classList.toggle('now', +td.dataset.k === S.hour - h0));
   if (S.map && S.map.isStyleLoaded() && S.map.getLayer('quality')) {
     const d = S.data.days[S.day], k = S.hour - h0, m = ['match', ['get', 'zone']];
-    for (const [z, row] of Object.entries(d.zones)) m.push(+z, look(row[k])[1]);
+    for (const z of Object.keys(d.zones)) m.push(+z, cell(d, z, k)[1]);
     m.push('rgba(0,0,0,0)');
     S.map.setPaintProperty('quality', 'fill-color', m);
   }
 }
 
 function renderLegend() {
-  const d = S.data.days[S.day], seen = new Set();
-  Object.values(d.zones).forEach(r => r.forEach(c => seen.add(c)));
-  $('legend').innerHTML = [...seen].sort((a, b) => a - b).map(c => `<span><i style="background:${look(c)[1]}"></i>${look(c)[0]}</span>`).join('');
+  const d = S.data.days[S.day], seen = new Map(), n = S.data.hours[1] - S.data.hours[0];
+  for (const z of Object.keys(d.zones)) for (let k = 0; k < n; k++) { const c = cell(d, z, k); if (!seen.has(c[3])) seen.set(c[3], c); }
+  const order = (key) => +key.slice(1);
+  $('legend').innerHTML = [...seen.values()].filter(c => c[3] !== 's0' && c[3] !== 'd0').sort((a, b) => order(a[3]) - order(b[3]))
+    .map(c => `<div><i style="background:${c[1]}"></i><span><b>${c[0]}.</b> ${c[2]}</span></div>`).join('')
+    + (S.view === 'simple' ? '<div class="sub" style="display:block">Switch to <b>Detailed</b> above for finer types: cold vs heavy powder, chalk, crusts, corn…</div>' : '');
 }
 
 function togglePlay() {
@@ -260,8 +342,8 @@ function initMap() {
       if (!zm || !d.zones[z]) return;
       const k = S.hour - S.data.hours[0], w = d.windows[z];
       new maplibregl.Popup({ maxWidth: '260px' }).setLngLat(e.lngLat).setHTML(
-        `<b>${ASPECTS.includes(zm.aspect) ? zm.aspect + ' aspects' : 'Flat'}, ${BANDS[zm.band].toLowerCase()}</b><br>${look(d.zones[z][k])[0]} at ${hh(S.hour)}
-         <br><span style="color:#5d6b7a">${w && w.soft_from != null ? `Softens ~${hh(w.soft_from)}–${hh(w.soft_to)}` : 'No softening'}</span>`).addTo(S.map);
+        `<b>${ASPECTS.includes(zm.aspect) ? zm.aspect + ' aspects' : 'Flat'}, ${BANDS[zm.band].toLowerCase()}</b><br>${dlook(d.detail[z][k])[0]} at ${hh(S.hour)}
+         <br><span style="color:#5d6b7a">Depth ~${d.hs[z][k]}″ · new 72 h ${inch(d.new72[zm.band][k])} · ${w && w.soft_from != null ? `softens ~${hh(w.soft_from)}–${hh(w.soft_to)}` : 'no softening'}</span>`).addTo(S.map);
     });
     S.map.once('idle', renderHour);
   });
