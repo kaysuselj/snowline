@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f1b2d">
-<title>Snowline — Mammoth snow-quality forecast (experimental)</title>
+<title>Windbuff — Mammoth snow-quality forecast (experimental)</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css">
 <style>
   :root { --ink: #14202e; --sub: #5d6b7a; --line: #e3e8ee; --bg: #f5f7fa; --card: #fff; --accent: #2b5fd9; }
@@ -115,7 +115,7 @@
     <h2>Snow types <span class="sub">(on this day)</span></h2>
     <div class="types" id="legend"></div>
     <p class="sub" style="margin:10px 0 0">The model works by zone: aspect × elevation band. It doesn't show individual runs. Days 1–2 use NOAA HRRR (3 km).
-      Later days use NOAA GFS (25 km), so trust them less. From day 8 it is only a rough outlook. The model hasn't been validated yet.</p>
+      Later days use NOAA GFS (25 km), so trust them less. From day 8 they are even less certain. The model hasn't been validated yet.</p>
   </section>
 
   <footer>
@@ -134,29 +134,33 @@ const LOOK = {
   softening_corn: ['Softening, corn', '#27ae60'], wet_heavy: ['Wet / heavy', '#d35400'],
   wind_touched: ['Wind-touched powder', '#a9b4f5'], wind_buff: ['Wind buff (smooth)', '#dcc3ea'], wind_board: ['Wind board (packed)', '#c09ad6'],
   wind_crust: ['Wind crust (breakable)', '#a06cc0'], wind_slab: ['Wind slab / pillows', '#7d3c98'],
-  sastrugi: ['Sastrugi (rough)', '#5b2c6f'], stripped: ['Scoured to old surface', '#2e1538'],
+  sastrugi: ['Rough wind ridges', '#5b2c6f'], stripped: ['Scoured to old surface', '#2e1538'],
 };
 // Detailed skier terms. Colors are fixed for the season and must match app/src/logic.js (a test checks), with what each skis like. All low confidence until validated.
 const DETAIL = {
   no_snow: ['No skiable snow', '#f3f1ea', 'Not enough snow to ski.'],
   cold_powder: ['Cold powder', '#0b4fc4', 'Light, dry new snow. The best skiing.'],
   heavy_powder: ['Heavy powder', '#4a94ee', 'Dense, moist new snow ("Sierra cement"). Deep and supportive but heavy to turn.'],
-  dust_on_crust: ['Dust on crust', '#f7b3c6', 'A thin layer of new snow over a hard surface. Soft on top, scratchy underneath.'],
-  wind_touched: ['Wind-touched powder', '#9fcdfb', 'New snow lightly firmed by wind. Still mostly soft.'],
-  packed_powder: ['Packed powder / chalk', '#4cbd82', 'Older dry snow, smooth and soft-firm. Predictable, good skiing.'],
-  hardpack: ['Firm / hardpack', '#1c7350', 'Old, firm dry snow. Fast; needs sharp edges.'],
-  wind_buff: ['Wind buff', '#ead9fb', 'Snow smoothed by wind, soft-firm and even. Often skis very well.'],
-  wind_board: ['Wind board', '#c39bea', 'Wind-packed and firm, but it holds an edge.'],
-  wind_crust: ['Wind crust', '#a65bd9', 'A wind-hardened skin that can break under you. Tricky.'],
-  wind_slab: ['Wind slab / pillows', '#5a1a8c', 'Stiff, hollow-sounding drifts. Variable skiing. Off-piste, wind slabs can avalanche: check ESAC.'],
-  sastrugi: ['Sastrugi', '#3b0f63', 'Wind-carved ridges and ruts, rough and firm. Chattery.'],
-  stripped: ['Scoured', '#1d0c30', 'Wind has blown the snow away down to the old, hard surface.'],
+  dust_on_crust: ['Thin snow on crust', '#f7b3c6', 'A thin layer of new snow over a hard surface. Soft on top, scratchy underneath.'],
+  wind_touched: ['Wind-firmed powder', '#9fcdfb', 'New snow lightly firmed by wind. Still mostly soft.'],
+  packed_powder: ['Packed powder', '#4cbd82', 'Older dry snow, smooth and soft-firm. Predictable, good skiing.'],
+  fresh_on_groomed: ['New snow on groomed', '#6fe0e0', 'New snow on top of a smooth base.'],
+  soft_groomed: ['Soft groomed snow', '#ffe066', 'Softened by the sun. Easy to carve.'],
+  frozen_corduroy: ['Hard frozen corduroy', '#ff8a5c', 'Hard and fast from the overnight freeze.'],
+  refrozen: ['Icy refrozen ruts', '#b3123f', 'Thawed, then froze again. Hard and rutted.'],
+  hardpack: ['Hard-packed snow', '#1c7350', 'Old, firm dry snow. Fast; needs sharp edges.'],
+  wind_buff: ['Smooth wind buff', '#ead9fb', 'Snow smoothed by wind, soft-firm and even. Often skis very well.'],
+  wind_board: ['Firm wind-packed snow', '#c39bea', 'Wind-packed and firm, but it holds an edge.'],
+  wind_crust: ['Breakable wind crust', '#a65bd9', 'A wind-hardened skin that can break under you. Tricky.'],
+  wind_slab: ['Stiff wind slab', '#5a1a8c', 'Stiff, hollow-sounding drifts. Variable skiing. Off-piste, wind slabs can avalanche: check ESAC.'],
+  sastrugi: ['Rough wind ridges', '#3b0f63', 'Wind-carved ridges and ruts (sastrugi), rough and firm. Chattery.'],
+  stripped: ['Wind-scoured hard snow', '#1d0c30', 'Wind has blown the snow away down to the old, hard surface.'],
   breakable_crust: ['Breakable crust', '#e04377', 'A thin crust over softer snow that breaks unpredictably. The hardest snow to ski.'],
-  frozen_granular: ['Frozen granular', '#d22c60', 'Refrozen old snow, hard and grainy. On sunny aspects, wait for it to soften.'],
-  rain_crust: ['Rain crust / ice', '#6b0a2e', 'Rain or meltwater refrozen into an icy surface.'],
-  sun_softened_powder: ['Sun-softened powder', '#fff0a0', 'Powder getting its first sun: still good, turning moist and a bit sticky.'],
-  corn: ['Corn', '#ffbf1f', 'Refrozen snow thawed by the sun into smooth, carvable granules. Great while the window lasts.'],
-  glop: ['Glop', '#c98a2b', 'New snow warmed by sun or mild air: sticky and slow.'],
+  frozen_granular: ['Frozen grainy snow', '#d22c60', 'Refrozen old snow, hard and grainy. On sunny aspects, wait for it to soften.'],
+  rain_crust: ['Icy rain crust', '#6b0a2e', 'Rain or meltwater refrozen into an icy surface.'],
+  sun_softened_powder: ['Sun-warmed powder', '#fff0a0', 'Powder getting its first sun: still good, turning moist and a bit sticky.'],
+  corn: ['Corn snow', '#ffbf1f', 'Refrozen snow thawed by the sun into smooth, carvable granules. Great while the window lasts.'],
+  glop: ['Sticky warm snow', '#c98a2b', 'New snow warmed by sun or mild air: sticky and slow.'],
   slush: ['Slush', '#6e3f12', 'Saturated, wet snow ("mashed potatoes"). Heavy and slow.'],
 };
 const SIMPLE_DESC = {
@@ -217,7 +221,7 @@ function renderDays() {
     <div class="dn">${d.date === todayIso() ? 'Today' : fmtDay(d.date, { weekday: 'short' })}</div>
     <div class="dd">${fmtDay(d.date, { day: 'numeric' })}</div>
     <div class="ds ${d.snow_in >= 0.5 ? 'snow' : ''}">${d.snow_in >= 0.5 ? `❄ ${Math.round(d.snow_in)}″` : d.wind_max_mph >= 40 ? `💨 ${d.wind_max_mph}` : `${d.temp_hi_f}°`}</div>
-    ${i >= 7 ? '<div class="lc">rough outlook</div>' : d.src !== 'hrrr' ? '<div class="lc">less certain</div>' : ''}</div>`).join('');
+    ${d.src !== 'hrrr' ? '<div class="lc">less certain</div>' : ''}</div>`).join('');
   $('days').onclick = (e) => { const el = e.target.closest('.day'); if (!el) return; S.day = +el.dataset.i; renderDays(); renderDay(); };
 }
 
