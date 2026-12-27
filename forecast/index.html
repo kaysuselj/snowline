@@ -119,7 +119,7 @@
   </section>
 
   <footer>
-    Data: NOAA HRRR & GFS, SNOWPACK (SLF), USGS 3DEP, CDEC (Mammoth Pass), Copernicus Sentinel-2. Runs and lifts © OpenStreetMap contributors (ODbL).
+    Data: NOAA HRRR & GFS, SNOWPACK (SLF), USGS 3DEP, CDEC (Mammoth Pass). Imagery: contains modified Copernicus Sentinel-2 data 2026. Runs and lifts © OpenStreetMap contributors (ODbL).
     · <a href="../">Season replay explorer</a>
   </footer>
 </main>
@@ -339,7 +339,7 @@ function initMap() {
     cooperativeGestures: true,
     style: { version: 8, glyphs: 'https://protomaps.github.io/basemaps-assets/fonts/{fontstack}/{range}.pbf',
       sources: {
-        winter: { type: 'raster', tiles: [BASE + 'tiles/winter/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 10, maxzoom: 16, attribution: 'Contains modified Copernicus Sentinel-2 data' },
+        winter: { type: 'raster', tiles: [BASE + 'tiles/winter/{z}/{x}/{y}.jpg'], tileSize: 256, minzoom: 10, maxzoom: 16, attribution: 'Contains modified Copernicus Sentinel-2 data 2026' },
         dem: { type: 'raster-dem', tiles: [BASE + 'tiles/terrain-rgb/{z}/{x}/{y}.png'], tileSize: 256, encoding: 'mapbox', minzoom: 10, maxzoom: 16 },
       },
       layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e8edf2' } }, { id: 'winter', type: 'raster', source: 'winter' }] },
